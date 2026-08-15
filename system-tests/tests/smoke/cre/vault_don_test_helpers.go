@@ -367,7 +367,7 @@ func setupVaultScenarioFixture(t *testing.T, baseConfig *ttypes.TestConfig, useP
 	ensureVaultDKGResultPackages(t, testEnv)
 	gatewayURL := mustVaultGatewayURL(t, testEnv)
 	vaultPublicKey := FetchVaultPublicKey(t, gatewayURL.String())
-	updateVaultCapabilityConfigInRegistry(t, testEnv, gatewayURL.String(), vaultPublicKey)
+	updateVaultCapabilityConfigInRegistry(t, testEnv, vaultPublicKey)
 
 	return &vaultScenarioFixture{
 		TestEnv:        testEnv,
@@ -1455,7 +1455,7 @@ func executeVaultBinaryEncodedSharesSmokeTest(
 // so that the vault@1.0.0 capability config includes DefaultConfig with VaultPublicKey
 // and Threshold. This is required for workflows that call runtime.GetSecret().
 // Uses the original deployer key (not per-test key) since the registry is owned by the deployer.
-func updateVaultCapabilityConfigInRegistry(t *testing.T, testEnv *ttypes.TestEnvironment, gatewayURL, vaultPublicKey string) {
+func updateVaultCapabilityConfigInRegistry(t *testing.T, testEnv *ttypes.TestEnvironment, vaultPublicKey string) {
 	t.Helper()
 	testLogger := framework.L
 	testLogger.Info().Msg("Updating vault capability config in capabilities registry with VaultPublicKey...")
@@ -1539,28 +1539,16 @@ func updateVaultCapabilityConfigInRegistry(t *testing.T, testEnv *ttypes.TestEnv
 	_, err = deployerClient.Decode(capReg.UpdateDONByName(deployerClient.NewTXOpts(), don.Name, updateParams))
 	require.NoError(t, err, "UpdateDONByName tx failed")
 
-	testLogger.Info().Msg("Waiting for registry syncer to propagate the on-chain config change...")
-	require.Eventually(t, func() bool {
-		uniqueRequestID := uuid.New().String()
-		getPublicKeyRequest := jsonrpc.Request[vault_helpers.GetPublicKeyRequest]{
-			Version: jsonrpc.JsonRpcVersion,
-			ID:      uniqueRequestID,
-			Method:  vaulttypes.MethodPublicKeyGet,
-			Params:  &vault_helpers.GetPublicKeyRequest{},
+	testLogger.Info().Msg("Waiting for registry syncer to propagate the on-chain config change to workflow nodes...")
+	var dbPort, nodeCount int
+	for _, nodeSet := range testEnv.Config.NodeSets {
+		if slices.Contains(nodeSet.Capabilities, cre.WorkflowDON) || slices.Contains(nodeSet.Capabilities, "workflow") {
+			dbPort = nodeSet.DbInput.Port
+			nodeCount = len(nodeSet.NodeSpecs)
+			break
 		}
-		requestBody, err := json.Marshal(getPublicKeyRequest)
-		require.NoError(t, err, "failed to marshal public key request")
-		statusCode, body := sendVaultRequestToGateway(t, gatewayURL, requestBody)
-		if statusCode != http.StatusOK {
-			return false
-		}
-
-		var jsonResponse jsonrpc.Response[vault_helpers.GetPublicKeyResponse]
-		if err := json.Unmarshal(body, &jsonResponse); err != nil {
-			return false
-		}
-		return jsonResponse.Result.PublicKey == vaultPublicKey
-	}, time.Second*30, time.Second*1)
+	}
+	require.NoError(t, creworkflow.WaitForVaultConfigPropagation(t.Context(), dbPort, nodeCount))
 }
 
 func allowlistRequest(t *testing.T, owner string, request jsonrpc.Request[json.RawMessage], sethClient *seth.Client, wfRegistryContract *workflow_registry_v2_wrapper.WorkflowRegistry) {
