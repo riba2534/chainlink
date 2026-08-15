@@ -211,7 +211,6 @@ linters:
         text: "^G404:"
     paths:
       - "core/scripts/cre/environment/examples/workflows"
-      - "tools/gorules/testdata"
 issues:
   max-same-issues: 0
 formatters:
