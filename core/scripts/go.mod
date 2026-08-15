@@ -18,8 +18,8 @@ replace github.com/ugorji/go/codec => github.com/ugorji/go/codec v1.2.12
 // Using a separate `require` here to avoid surrounding line changes
 // creating potential merge conflicts.
 require (
-	github.com/smartcontractkit/chainlink/deployment v0.0.0-20260126202327-6be9a05f0caf
-	github.com/smartcontractkit/chainlink/v2 v2.32.0
+	github.com/smartcontractkit/chainlink/deployment v0.0.0-20260814233711-425c55cab454
+	github.com/smartcontractkit/chainlink/v2 v2.29.0
 )
 
 require (
@@ -54,8 +54,8 @@ require (
 	github.com/smartcontractkit/chainlink-testing-framework/framework v0.16.6-0.20260708113039-95f97b2d25e9
 	github.com/smartcontractkit/chainlink-testing-framework/framework/components/dockercompose v0.1.23
 	github.com/smartcontractkit/chainlink-testing-framework/seth v1.51.5
-	github.com/smartcontractkit/chainlink/core/scripts/cre/environment/examples/workflows/proof-of-reserve/cron-based v0.0.0-00010101000000-000000000000
-	github.com/smartcontractkit/chainlink/system-tests/lib v0.0.0-00010101000000-000000000000
+	github.com/smartcontractkit/chainlink/core/scripts/cre/environment/examples/workflows/proof-of-reserve/cron-based v0.0.0-20260814233711-425c55cab454
+	github.com/smartcontractkit/chainlink/system-tests/lib v0.0.0-20260814233711-425c55cab454
 	github.com/smartcontractkit/libocr v0.0.0-20260810200708-618b5bf7f342
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.10
